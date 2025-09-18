@@ -1,0 +1,4 @@
+# Configuration file
+AUDIO_CHUNK_SIZE = 1024
+SAMPLE_RATE = 16000
+WHISPER_MODEL = "base.en"

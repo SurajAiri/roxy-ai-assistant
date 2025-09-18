@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roxy-ai-assistant"
+version = "0.0.1"
+description = "This is an AI Assistant"
+readme = "README.md"
+authors = [{ name = "Suraj Airi", email = "surajairi.ml@gmail.com" }]
+license = { text = "MIT license" }
+requires-python = ">=3.9"
+dependencies = [
+    "kokoro>=0.7.16",
+    "openai-whisper>=20250625",
+    "pip>=25.2",
+    "piper-tts>=1.3.0",
+    "pyaudio>=0.2.14",
+    "sounddevice>=0.5.2",
+    "soundfile>=0.13.1",
+]
+
+[dependency-groups]
+dev = ["jupyter>=1.1.1", "ruff>=0.12.1"]
+
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
