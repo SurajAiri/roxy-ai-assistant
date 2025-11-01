@@ -72,11 +72,12 @@
 #     print("Stopped speaking.")
 
 
+import threading
+from typing import Optional
+
 import numpy as np
 import sounddevice as sd
 from kokoro import KPipeline
-import threading
-from typing import Optional
 
 
 class KokoroTTSRealtime:

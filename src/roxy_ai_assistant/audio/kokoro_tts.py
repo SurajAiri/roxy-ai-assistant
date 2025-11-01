@@ -1,11 +1,11 @@
 import threading
-from typing import Optional
+from typing import Optional, Callable
 
 import numpy as np
 import sounddevice as sd
 from kokoro import KPipeline
 
-FRAME_SIZE = 1024  # smaller -> more responsive interruption (tweak if needed)
+# FRAME_SIZE = 1024  # smaller -> more responsive interruption (tweak if needed)
 
 
 class KokoroTTSRealtime:
@@ -18,7 +18,13 @@ class KokoroTTSRealtime:
         self._thread_lock = threading.Lock()
         self._current_stream: Optional[sd.OutputStream] = None
 
-    def __speak(self, text: str, voice: str = "af_heart"):
+    def __speak(
+        self,
+        text: str,
+        voice: str = "af_heart",
+        frame_size: int = 1024,
+        on_speaking: Callable[[np.ndarray], None] = lambda x: None,
+    ):
         """Background thread: consume generator and stream audio in small frames."""
         self._stop_event.clear()
         generator = self.pipeline(text, voice=voice)
@@ -52,9 +58,12 @@ class KokoroTTSRealtime:
                                 except Exception:
                                     pass
                                 return
-                            end = min(i + FRAME_SIZE, n)
+                            end = min(i + frame_size, n)
                             chunk = arr[i:end].reshape(-1, 1)
                             try:
+                                on_speaking(
+                                    chunk
+                                )  # callback returning the current chunk
                                 stream.write(chunk)
                             except Exception:
                                 # If stop() aborted the stream, break out
@@ -67,6 +76,8 @@ class KokoroTTSRealtime:
                 except Exception as exc:
                     # Optional: log or re-raise depending on your needs
                     print("TTS stream error:", exc)
+                finally:
+                    on_speaking(np.array([]))  # signal end of speaking
         finally:
             with self._thread_lock:
                 self._current_stream = None
@@ -74,10 +85,17 @@ class KokoroTTSRealtime:
             self._stop_event.clear()
             print("Speech finished (or interrupted).")
 
-    def speak(self, text: str, voice: str = "af_heart"):
+    def speak(
+        self,
+        text: str,
+        voice: str = "af_heart",
+        on_speaking: Callable[[np.ndarray], None] = lambda x: None,
+    ):
         """Start speaking; stops any previous speech first."""
         self.stop()  # ensure previous speech is stopped and thread joined
-        self._thread = threading.Thread(target=self.__speak, args=(text, voice))
+        self._thread = threading.Thread(
+            target=self.__speak, args=(text, voice, 1024, on_speaking)
+        )
         self._thread.start()
 
     def stop(self, timeout: float = 1.0):

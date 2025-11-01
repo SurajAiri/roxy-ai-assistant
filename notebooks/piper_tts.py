@@ -7,14 +7,15 @@
 # # voice = PiperVoice.load("artifacts/piper_voice/en_US-lessac-medium.onnx")
 # with wave.open("test.wav", "wb") as wav_file:
 #     voice.synthesize_wav("oee sunna na k xa tyaro haal khabar", wav_file)
-import wave
-import pyaudio
-import threading
-import queue
-import time
-from piper import PiperVoice
-import numpy as np
 import io
+import queue
+import threading
+import time
+import wave
+
+import numpy as np
+import pyaudio
+from piper import PiperVoice
 
 
 class RealtimePiperTTS:

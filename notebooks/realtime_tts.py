@@ -1,7 +1,8 @@
+import threading
+
 import numpy as np
 import sounddevice as sd
 from kokoro import KPipeline
-import threading
 
 
 class InterruptibleKokoroTTS:

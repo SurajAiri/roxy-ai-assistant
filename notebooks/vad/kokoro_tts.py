@@ -1,4 +1,7 @@
+from typing import Callable
+
 import numpy as np
+import sounddevice as sd
 import soundfile as sf
 import torch
 from IPython.display import Audio, display
@@ -29,6 +32,57 @@ class KokoroTTS:
             if i == 0:
                 audios.append(audio)
         return torch.tensor(np.concat(audios))
+
+    def speak(
+        self,
+        text: str,
+        voice: str = "af_heart",
+        frame_size: int = 512,
+        samplerate: int = 24000,
+        on_start: Callable[[np.ndarray], None] = lambda x: None,
+        on_end: Callable = lambda: None,
+        on_speaking: Callable[[np.ndarray], bool] = lambda x: True,
+    ):
+        """
+        Generate and play audio from the given text.
+
+        Args:
+            text (str): The text to convert to audio.
+            voice (str): The voice to use for the audio generation. Default is 'af_heart'.
+        """
+        t = text.strip()
+        t2 = t.replace("\n", " ")
+        print(f"we got: `{text}`, `{t}`, `{t2}`")
+        audio = self.synthesize(text.replace("\n", " "), voice)
+
+        # with sf.SoundFile(
+        #     "temp.wav", mode="w", samplerate=samplerate, channels=1, subtype="PCM_16"
+        # ) as f:
+        #     f.write(np.asarray(audio, dtype=np.float32).reshape(-1, 1))
+
+        with sd.OutputStream(
+            samplerate=samplerate, channels=1, dtype="float32"
+        ) as stream:
+            arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+            n = arr.shape[0]
+            i = 0
+
+            # Stream in small frames so we can check stop_event frequently
+            while i < n:
+                end = min(i + frame_size, n)
+                chunk = arr[i:end].reshape(-1, 1)
+                try:
+                    res = on_speaking(chunk.copy())
+                    if not res:
+                        print("TTS stopped.")
+                        break
+                    stream.write(chunk)
+                except Exception as e:
+                    print(f"Audio output error: {e}")
+                    break
+                i += frame_size
+        on_speaking(np.array([]))
+        on_end()
 
     def synthesize_to_file(
         self, text: str, file_path: str = "audio.wav", voice: str = "af_heart"

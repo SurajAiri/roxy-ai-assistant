@@ -1,9 +1,10 @@
-import numpy as np
-import sounddevice as sd
-from kokoro import KPipeline
 import threading
 import time
 from typing import Optional
+
+import numpy as np
+import sounddevice as sd
+from kokoro import KPipeline
 
 
 class InterruptibleKokoroTTS:
